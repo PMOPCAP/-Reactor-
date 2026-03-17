@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reactor Chat System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- 登录页面 -->
+        <div v-if="!isLoggedIn" class="login-container">
+            <h1>Reactor Chat System</h1>
+            <p class="subtitle">基于 Reactor 的高并发分布式聊天室</p>
+            <div class="login-form">
+                <input type="text" v-model="serverUrl" placeholder="服务器地址，如 ws://192.168.1.100:8080" class="input-field">
+                <input type="text" v-model="username" placeholder="用户名" class="input-field">
+                <input type="password" v-model="password" placeholder="密码" class="input-field">
+                <button @click="login" class="btn">登录</button>
+                <button @click="showRegister = true" class="btn btn-secondary">注册</button>
+            </div>
+            
+            <!-- 注册表单 -->
+            <div v-if="showRegister" class="register-form">
+                <h2>注册新用户</h2>
+                <input type="text" v-model="newUsername" placeholder="新用户名" class="input-field">
+                <input type="password" v-model="newPassword" placeholder="新密码" class="input-field">
+                <button @click="register" class="btn">注册</button>
+                <button @click="showRegister = false" class="btn btn-secondary">取消</button>
+            </div>
+
+            <div class="status-bar">
+                <span>连接状态：{{ connectionStatusText }}</span>
+                <span v-if="lastError" class="error-text">错误：{{ lastError }}</span>
+            </div>
+        </div>
+
+        <!-- 聊天页面 -->
+        <div v-else class="chat-container">
+            <div class="chat-header">
+                <h1>Reactor Chat System</h1>
+                <div class="user-info">
+                    <span class="status-pill" :class="'status-' + connectionStatus">{{ connectionStatusText }}</span>
+                    <span>{{ username }}</span>
+                    <button @click="logout" class="btn btn-small">退出</button>
+                </div>
+            </div>
+            
+            <div class="chat-body">
+                <div class="sidebar">
+                    <h3>在线用户 ({{ onlineCount }})</h3>
+                    <ul class="user-list">
+                        <li v-for="user in onlineUsers" :key="user">{{ user }}</li>
+                    </ul>
+                </div>
+                
+                <div class="message-area">
+                    <div class="messages" ref="messages">
+                        <div v-for="(msg, index) in messages" :key="index" :class="['message', msg.isSystem ? 'system' : (msg.sender === username ? 'sent' : 'received')]">
+                            <template v-if="msg.isSystem">
+                                <div class="message-content system-content">{{ msg.content }}</div>
+                            </template>
+                            <template v-else>
+                                <div class="message-avatar">{{ msg.sender.charAt(0).toUpperCase() }}</div>
+                                <div class="message-body">
+                                    <div class="message-sender">{{ msg.sender }}</div>
+                                    <div class="message-content">{{ msg.content }}</div>
+                                    <div class="message-time">{{ msg.time }}</div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    
+                    <div class="message-input-area">
+                        <input type="text" v-model="messageInput" @keyup.enter="sendMessage" placeholder="输入消息..." class="message-input">
+                        <button @click="sendMessage" class="btn send-btn">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/websocket.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
